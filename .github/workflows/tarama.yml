@@ -1,0 +1,51 @@
+name: Hisse Tarama
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      kapsam:
+        description: "ana = S&P 500 + Nasdaq-100, hepsi = tüm ABD hisseleri (uzun sürer)"
+        default: "ana"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  tara-ve-yayinla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kütüphaneleri kur
+        run: pip install yfinance pandas requests lxml
+
+      - name: Taramayı çalıştır
+        run: python tarayici.py
+        env:
+          KAPSAM: ${{ github.event.inputs.kapsam || 'ana' }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Sayfayı yayınla
+        id: yayin
+        uses: actions/deploy-pages@v4
